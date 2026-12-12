@@ -9,6 +9,8 @@ theme:
 
 server-name: "Mint PvP"
 
+difficulty: hard  # every world, always
+
 combat:
   tag-seconds: 15
   block-commands: true

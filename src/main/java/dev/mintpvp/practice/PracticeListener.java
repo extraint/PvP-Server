@@ -88,6 +88,10 @@ public final class PracticeListener implements Listener {
             return;
         }
         long now = System.currentTimeMillis();
+        if (bot.isReal()) {
+            realHit(e, bot, s, damager);
+            return;
+        }
         boolean blocked = bot.blocks(damager.getLocation(), now);
         boolean broke = false;
         if (blocked) {
@@ -100,6 +104,42 @@ public final class PracticeListener implements Listener {
             e.setCancelled(true);
         }
         mgr().onHit(s, bot, blocked ? 0 : e.getFinalDamage(), e.isCritical(), blocked, broke);
+    }
+
+    /** a real player body blocks with its shield by itself */
+    @SuppressWarnings("deprecation")
+    private void realHit(EntityDamageByEntityEvent e, PracticeBot bot, PracticeSession s, Entity damager) {
+        boolean blocked = e.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0;
+        boolean broke = blocked && damager instanceof Player p && PracticeBot.isAxe(p.getInventory().getItemInMainHand());
+        mgr().onHit(s, bot, blocked ? 0 : e.getFinalDamage(), e.isCritical(), blocked, broke);
+        if (blocked) return;
+        org.bukkit.Location from = damager.getLocation();
+        Bukkit.getScheduler().runTask(plugin, () -> kick(bot, from, damager instanceof Player p && p.isSprinting()));
+    }
+
+    /** fake players skip vanilla knockback */
+    private void kick(PracticeBot bot, org.bukkit.Location from, boolean sprint) {
+        org.bukkit.entity.LivingEntity le = bot.entity();
+        if (le == null || le.isDead()) return;
+        org.bukkit.util.Vector d = le.getLocation().toVector().subtract(from.toVector()).setY(0);
+        if (d.lengthSquared() < 1.0E-4) return;
+        double power = sprint ? 0.9 : 0.4;
+        double res = le.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE) == null ? 0
+                : le.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE).getValue();
+        d.normalize().multiply(power * (1 - res));
+        d.setY(0.36);
+        le.setVelocity(le.getVelocity().multiply(0.5).add(d));
+    }
+
+    /** bots never pick things up */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBotPickup(org.bukkit.event.entity.EntityPickupItemEvent e) {
+        if (mgr().isBot(e.getEntity())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBotArrow(org.bukkit.event.player.PlayerPickupArrowEvent e) {
+        if (mgr().isBot(e.getPlayer())) e.setCancelled(true);
     }
 
     /** bots ignore non-entity damage */

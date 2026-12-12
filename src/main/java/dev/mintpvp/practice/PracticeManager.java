@@ -94,8 +94,12 @@ public final class PracticeManager {
         return s != null && s.inPlot(x, z) ? s : null;
     }
 
+    public boolean isBot(Entity e) {
+        return botByEntity(e) != null;
+    }
+
     public PracticeBot botByEntity(Entity e) {
-        if (!(e instanceof org.bukkit.entity.Mannequin)) return null;
+        if (!(e instanceof org.bukkit.entity.Mannequin) && !(e instanceof Player)) return null;
         for (PracticeSession s : sessions.values()) {
             for (PracticeBot b : s.bots) if (b.valid() && b.entity().equals(e)) return b;
         }
@@ -156,7 +160,7 @@ public final class PracticeManager {
     private void setup(PracticeSession s, boolean ok) {
         Player p = s.player;
         if (sessions.get(p.getUniqueId()) != s) return;
-        if (!ok || !p.isOnline()) {
+        if (!ok || (!p.isOnline())) {
             if (p.isOnline()) {
                 plugin.getLogger().warning("Practice teleport was refused for " + p.getName() + " (another plugin cancelled it?).");
                 p.sendMessage(plugin.theme().error("couldn't move you to the practice plot - try again, or tell an admin."));

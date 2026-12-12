@@ -71,6 +71,10 @@ public final class MintPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new DuelListener(this), this);
         getServer().getPluginManager().registerEvents(new LobbyListener(this), this);
         getServer().getPluginManager().registerEvents(new ArenaBuildListener(this), this);
+        dev.mintpvp.listeners.WorldListener worlds = new dev.mintpvp.listeners.WorldListener(this);
+        getServer().getPluginManager().registerEvents(worlds, this);
+        worlds.apply();
+        getServer().getScheduler().runTask(this, worlds::apply); // after the arena worlds exist
         practice = new dev.mintpvp.practice.PracticeManager(this);
         getServer().getPluginManager().registerEvents(new dev.mintpvp.practice.PracticeListener(this), this);
 

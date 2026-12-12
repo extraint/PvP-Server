@@ -11,13 +11,21 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Vector;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -30,7 +38,13 @@ public final class PracticeBot {
     private final PracticeSession session;
     public final int number;
     public BotConfig cfg;
-    private Mannequin entity;
+    private LivingEntity entity;
+    /** the fake player, null when a mannequin stands in */
+    private Player real;
+    private Object handle;
+    private String usedSkin;
+    private static final String TEAM = "botnames";
+    private static final Map<String, Collection<com.destroystokyo.paper.profile.ProfileProperty>> SKINS = new HashMap<>();
     private Location anchor;
     private long shieldReadyAt;
     private long lastHitTick = -100;
@@ -50,11 +64,16 @@ public final class PracticeBot {
     }
 
     public boolean valid() {
+        if (real != null) return handle != null && !real.isDead();
         return entity != null && entity.isValid();
     }
 
-    public Mannequin entity() {
+    public LivingEntity entity() {
         return entity;
+    }
+
+    public boolean isReal() {
+        return real != null;
     }
 
     public UUID id() {
@@ -73,6 +92,48 @@ public final class PracticeBot {
     boolean spawn(Location at) {
         anchor = at.clone();
         at.getChunk(); // make sure it is loaded
+        if (NmsBots.available() && spawnReal(at)) return true;
+        return spawnMannequin(at);
+    }
+
+    private Collection<com.destroystokyo.paper.profile.ProfileProperty> skinProps() {
+        if (cfg.skin == null || cfg.skin.isBlank()) return session.player.getPlayerProfile().getProperties();
+        return SKINS.getOrDefault(cfg.skin.toLowerCase(Locale.ROOT), List.of());
+    }
+
+    private boolean spawnReal(Location at) {
+        try {
+            String name = "bot" + number + "_" + session.player.getName();
+            if (name.length() > 16) name = name.substring(0, 16);
+            handle = NmsBots.create(at.getWorld(), at, name, skinProps());
+            real = NmsBots.bukkit(handle);
+            entity = real;
+            usedSkin = cfg.skin;
+            NmsBots.showTo(session.player, handle, NmsBots.profileOf(handle));
+            real.setViewDistance(2);
+            real.setSendViewDistance(2);
+            entity.getAttribute(Attribute.MAX_HEALTH).setBaseValue(HEALTH);
+            entity.setHealth(HEALTH);
+            equip();
+            names();
+            return true;
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Real bot failed, using a mannequin instead: " + t);
+            if (handle != null) {
+                try {
+                    NmsBots.remove(at.getWorld(), handle);
+                } catch (Throwable ignored) {
+                    // already gone
+                }
+            }
+            handle = null;
+            real = null;
+            entity = null;
+            return false;
+        }
+    }
+
+    private boolean spawnMannequin(Location at) {
         try {
             entity = at.getWorld().spawn(at, Mannequin.class, e -> {
                 e.setPersistent(false);
@@ -92,14 +153,45 @@ public final class PracticeBot {
     }
 
     void remove() {
+        if (real != null) {
+            try {
+                NmsBots.hideFrom(session.player, real.getUniqueId());
+                Team t = session.player.getScoreboard().getTeam(TEAM);
+                if (t != null) t.removeEntry(real.getName());
+                NmsBots.remove(real.getWorld(), handle);
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Could not remove a bot: " + t);
+            }
+            real = null;
+            handle = null;
+            entity = null;
+            return;
+        }
         if (entity != null && entity.isValid()) entity.remove();
         entity = null;
+    }
+
+    /** recreate the bot, for example after a skin change */
+    private void respawn() {
+        Location at = entity != null ? entity.getLocation() : anchor;
+        Location home = anchor;
+        remove();
+        spawn(at);
+        anchor = home;
     }
 
     /** gear, name and skin */
     public void appearance() {
         if (entity == null || entity.isDead()) return;
-        skin();
+        if (real != null) {
+            if (!Objects.equals(usedSkin, cfg.skin) && (cfg.skin == null || SKINS.containsKey(cfg.skin.toLowerCase(Locale.ROOT)))) {
+                respawn();
+                return;
+            }
+            if (cfg.skin != null && !SKINS.containsKey(cfg.skin.toLowerCase(Locale.ROOT))) lookUpSkin(cfg.skin);
+        } else {
+            skin();
+        }
         equip();
         names();
     }
@@ -118,28 +210,45 @@ public final class PracticeBot {
 
     private void names() {
         Theme t = plugin.theme();
+        if (real != null) {
+            Team team = session.player.getScoreboard().getTeam(TEAM);
+            if (team == null) team = session.player.getScoreboard().registerNewTeam(TEAM);
+            team.setOption(Team.Option.NAME_TAG_VISIBILITY, session.prefs.botNames ? Team.OptionStatus.ALWAYS : Team.OptionStatus.NEVER);
+            if (!team.hasEntry(real.getName())) team.addEntry(real.getName());
+            return;
+        }
         if (session.prefs.botNames) {
             entity.customName(t.text("bot " + number, t.secondary()).append(t.raw(" · " + session.player.getName(), t.accent())));
             entity.setCustomNameVisible(true);
-            entity.setDescription(t.text(cfg.armor.label + (cfg.shield ? " · shield" : ""), t.muted()));
+            ((Mannequin) entity).setDescription(t.text(cfg.armor.label + (cfg.shield ? " · shield" : ""), t.muted()));
         } else {
             entity.customName(null);
             entity.setCustomNameVisible(false);
-            entity.setDescription(null);
+            ((Mannequin) entity).setDescription(null);
         }
+    }
+
+    /** another player's skin is fetched once, then the bot is rebuilt with it */
+    private void lookUpSkin(String name) {
+        String key = name.toLowerCase(Locale.ROOT);
+        PlayerProfile profile = Bukkit.createProfile(name);
+        profile.update().thenAccept(done -> Bukkit.getScheduler().runTask(plugin, () -> {
+            SKINS.put(key, new java.util.ArrayList<>(done.getProperties()));
+            if (valid() && name.equals(cfg.skin)) appearance();
+        })).exceptionally(ex -> null);
     }
 
     private void skin() {
         Player owner = session.player;
         if (cfg.skin == null || cfg.skin.isBlank()) {
-            entity.setProfile(ResolvableProfile.resolvableProfile(owner.getPlayerProfile()));
+            ((Mannequin) entity).setProfile(ResolvableProfile.resolvableProfile(owner.getPlayerProfile()));
             return;
         }
         PlayerProfile profile = Bukkit.createProfile(cfg.skin);
         String wanted = cfg.skin;
         profile.update().thenAccept(done -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (valid() && wanted.equals(cfg.skin)) {
-                entity.setProfile(ResolvableProfile.resolvableProfile(done));
+            if (valid() && wanted.equals(cfg.skin) && entity instanceof Mannequin m) {
+                m.setProfile(ResolvableProfile.resolvableProfile(done));
                 equip();
                 names();
             }
@@ -149,6 +258,7 @@ public final class PracticeBot {
     // shield
 
     public long shieldCooldownLeft(long now) {
+        if (real != null) return real.getCooldown(Material.SHIELD) * 50L;
         return Math.max(0, shieldReadyAt - now);
     }
 
@@ -219,14 +329,44 @@ public final class PracticeBot {
 
     /** one server tick of behaviour */
     void tick(long tick, long now) {
+        if (handle != null) {
+            try {
+                NmsBots.tick(handle);
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Bot tick failed: " + t);
+            }
+        }
         if (!valid()) {
             if ((entity == null || entity.isDead()) && anchor != null && anchor.getWorld().isChunkLoaded(anchor.getBlockX() >> 4, anchor.getBlockZ() >> 4)) spawn(anchor);
             return;
         }
         if (entity.getHealth() < HEALTH) entity.setHealth(HEALTH);
+        Location at = entity.getLocation();
+        int half = PracticeWorld.SIZE / 2 - 2;
+        double cx = Math.max(session.cx - half, Math.min(session.cx + half, at.getX()));
+        double cz = Math.max(session.cz - half, Math.min(session.cz + half, at.getZ()));
+        if (cx != at.getX() || cz != at.getZ()) {
+            Location in = at.clone();
+            in.setX(cx);
+            in.setZ(cz);
+            entity.teleport(in);
+            Vector v = entity.getVelocity();
+            entity.setVelocity(new Vector(0, v.getY(), 0));
+        }
+        if (real != null) {
+            real.setFoodLevel(20);
+            real.setSaturation(20f);
+        }
         Player p = session.player;
 
-        boolean want = cfg.shield && now >= shieldReadyAt;
+        boolean want;
+        if (real != null) {
+            int cd = real.getCooldown(Material.SHIELD);
+            if (cfg.quickShield && cd > 40) real.setCooldown(Material.SHIELD, 40);
+            want = cfg.shield && cd <= 0;
+        } else {
+            want = cfg.shield && now >= shieldReadyAt;
+        }
         if (want && !entity.hasActiveItem()) entity.startUsingItem(EquipmentSlot.OFF_HAND);
         else if (!want && entity.hasActiveItem()) entity.clearActiveItem();
 

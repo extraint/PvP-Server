@@ -64,7 +64,7 @@ public final class LobbyManager {
 
     /** in lobby? */
     public boolean inLobby(Player p) {
-        return !plugin.duels().inDuel(p.getUniqueId()) && !plugin.duels().isSpectating(p.getUniqueId()) && !plugin.practice().in(p);
+        return !plugin.duels().inDuel(p.getUniqueId()) && !plugin.duels().isSpectating(p.getUniqueId()) && !plugin.practice().in(p) && !plugin.practice().isBot(p);
     }
 
     /** give lobby items */
