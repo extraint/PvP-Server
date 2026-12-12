@@ -35,6 +35,10 @@ public final class BotConfig {
     /** skin owner, null = own */
     public String skin;
     public double distance = 3.0;
+    /** sword reach, 0 = never hits */
+    public double reach;
+
+    public static final double[] REACHES = {0, 3.0, 2.8, 2.5};
 
     public BotConfig copy() {
         BotConfig c = new BotConfig();
@@ -44,6 +48,7 @@ public final class BotConfig {
         c.quickShield = quickShield;
         c.skin = skin;
         c.distance = distance;
+        c.reach = reach;
         return c;
     }
 
@@ -54,6 +59,7 @@ public final class BotConfig {
         s.set("quick-shield", quickShield);
         s.set("skin", skin);
         s.set("distance", distance);
+        s.set("reach", reach);
     }
 
     public static BotConfig load(ConfigurationSection s) {
@@ -65,6 +71,7 @@ public final class BotConfig {
         c.quickShield = s.getBoolean("quick-shield", false);
         c.skin = s.getString("skin");
         c.distance = Math.max(2.0, Math.min(8.0, s.getDouble("distance", 3.0)));
+        c.reach = s.getDouble("reach", 0);
         return c;
     }
 

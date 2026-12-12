@@ -38,6 +38,7 @@ public final class PracticeBot {
     private final PracticeSession session;
     public final int number;
     public BotConfig cfg;
+    private long nextStrike;
     private LivingEntity entity;
     /** the fake player, null when a mannequin stands in */
     private Player real;
@@ -203,7 +204,7 @@ public final class PracticeBot {
         eq.setChestplate(armor[1]);
         eq.setLeggings(armor[2]);
         eq.setBoots(armor[3]);
-        eq.setItemInMainHand(null);
+        eq.setItemInMainHand(cfg.reach > 0 ? new ItemStack(Material.NETHERITE_SWORD) : null);
         eq.setItemInOffHand(cfg.shield ? ArmorPreset.shield() : null);
         if (!cfg.shield && entity.hasActiveItem()) entity.clearActiveItem();
     }
@@ -220,7 +221,7 @@ public final class PracticeBot {
         if (session.prefs.botNames) {
             entity.customName(t.text("bot " + number, t.secondary()).append(t.raw(" · " + session.player.getName(), t.accent())));
             entity.setCustomNameVisible(true);
-            ((Mannequin) entity).setDescription(t.text(cfg.armor.label + (cfg.shield ? " · shield" : ""), t.muted()));
+            ((Mannequin) entity).setDescription(t.text(cfg.armor.label + (cfg.reach > 0 ? " · sword " + cfg.reach : "") + (cfg.shield ? " · shield" : ""), t.muted()));
         } else {
             entity.customName(null);
             entity.setCustomNameVisible(false);
@@ -377,6 +378,12 @@ public final class PracticeBot {
             return;
         }
         if (session.prefs.botSwing && me.distanceSquared(p.getLocation()) < 16 && tick % 14 == number) entity.swingMainHand();
+        if (cfg.reach > 0 && tick >= nextStrike && me.distance(p.getLocation()) <= cfg.reach) {
+            nextStrike = tick + 12;
+            entity.swingMainHand();
+            if (real != null) real.attack(p);
+            else p.damage(8.0, entity);
+        }
         if (cfg.move == BotConfig.Move.STAND) {
             Vector v = entity.getVelocity();
             if (v.getX() != 0 || v.getZ() != 0) entity.setVelocity(new Vector(0, v.getY(), 0));

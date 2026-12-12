@@ -327,19 +327,6 @@ public final class PracticeListener implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> PracticeGui.open(plugin, p));
     }
 
-    /** shift-click a bot */
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onBotClick(PlayerInteractEntityEvent e) {
-        Player p = e.getPlayer();
-        PracticeBot bot = mgr().botByEntity(e.getRightClicked());
-        if (bot == null || !p.isSneaking()) return;
-        PracticeSession s = mgr().session(p);
-        if (s == null || bot.session() != s) return;
-        e.setCancelled(true);
-        s.selected = s.bots.indexOf(bot);
-        Bukkit.getScheduler().runTask(plugin, () -> PracticeGui.open(plugin, p));
-    }
-
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent e) {
         PracticeSession s = mgr().session(e.getPlayer());

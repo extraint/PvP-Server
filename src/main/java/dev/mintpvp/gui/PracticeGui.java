@@ -256,7 +256,7 @@ public final class PracticeGui extends Gui {
             render();
         });
         set(34, Items.of(Material.PAPER).name(t.text("tips", t.primary()))
-                .lore(t.text("you can place blocks, not mine", t.accent()), t.text("shift + right-click a bot to select it", t.accent()),
+                .lore(t.text("you can place blocks, not mine", t.accent()), t.text("sneak + f opens this panel", t.accent()),
                         t.text("axes knock a shield down", t.accent()), t.text("/practice help lists commands", t.muted())).build());
 
         // quick setups
@@ -334,6 +334,19 @@ public final class PracticeGui extends Gui {
             tick(1.2f);
             saved();
         });
+        click(25, Items.of(Material.NETHERITE_SWORD).name(t.text("✦ hits back", t.primary()))
+                .lore(t.line("sword reach", c.reach > 0 ? String.format(Locale.ROOT, "%.1f blocks", c.reach) : "off"), Component.empty(),
+                        t.text("the bot swings a netherite sword", t.accent()), t.text("at you inside its reach", t.accent()),
+                        Component.empty(), t.text("left: next · right: previous", t.secondary())).glow(c.reach > 0).build(), e -> {
+            double[] r = BotConfig.REACHES;
+            int at = 0;
+            for (int i = 0; i < r.length; i++) if (r[i] == c.reach) at = i;
+            c.reach = r[(at + (e.isRightClick() ? r.length - 1 : 1)) % r.length];
+            remember(b);
+            b.appearance();
+            tick(1.2f);
+            saved();
+        });
         click(24, head(c.skin, false, "✦ skin", List.of(
                 t.line("current", c.skin == null ? "yours" : c.skin), Component.empty(),
                 t.text("left-click: use another player's skin", t.accent()), t.text("right-click: back to your own", t.accent()))), e -> {
@@ -355,7 +368,7 @@ public final class PracticeGui extends Gui {
                 PracticeGui.open(plugin, p);
             });
         });
-        click(25, Items.of(Material.ENDER_EYE).name(t.text("✦ copy to all bots", t.primary()))
+        click(31, Items.of(Material.ENDER_EYE).name(t.text("✦ copy to all bots", t.primary()))
                 .lore(t.text("gives every bot these settings", t.accent())).build(), e -> {
             for (PracticeBot o : s.bots) {
                 if (o == b) continue;
