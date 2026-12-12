@@ -32,7 +32,7 @@ final class RankedRules {
     }
 
     /** progress for a win */
-    static Gain winGain(Cfg c, int tw, int tl, int streak, boolean flawless) {
+    static Gain winGain(Cfg c, int tw, int tl, int streak, boolean flawless, boolean close) {
         int base;
         String note = "";
         if (tl >= tw + 2) {
@@ -56,16 +56,20 @@ final class RankedRules {
             if (flawless) {
                 base += 1;
                 note = join(note, "flawless");
+            } else if (close && base > 1) {
+                base -= 1;
+                note = join(note, "narrow win");
             }
         }
         return new Gain(base, note);
     }
 
     /** progress lost for a loss */
-    static Gain lossPenalty(Cfg c, int tw, int tl, boolean close) {
+    static Gain lossPenalty(Cfg c, int tw, int tl, boolean close, boolean blowout) {
         if (tw > tl) return new Gain(0, "");
         if (elite(c, tl) && tl - tw >= 2) return new Gain(2 * UNITS, "upset loss");
         if (close) return new Gain(1, "close loss");
+        if (blowout) return new Gain(UNITS + 1, "blowout loss");
         return new Gain(UNITS, "");
     }
 

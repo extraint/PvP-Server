@@ -469,7 +469,7 @@ public final class StatsManager {
             noteL = "you lost the HT1 crown";
             crownTaken = true;
         } else {
-            var g = RankedRules.winGain(cfg, tw, tl, sw.rankedStreak, flawless);
+            var g = RankedRules.winGain(cfg, tw, tl, sw.rankedStreak, flawless, close);
             noteW = g.note();
             int units = g.units();
             int limit = plugin.getConfig().getInt("ranked.repeat-limit", 3);
@@ -499,7 +499,7 @@ public final class StatsManager {
             sl.kitTier.put(kitId, 0);
             sl.kitProgress.put(kitId, 0);
         } else if (!crownTaken) {
-            var p = RankedRules.lossPenalty(cfg, tw, tl, close);
+            var p = RankedRules.lossPenalty(cfg, tw, tl, close, flawless);
             noteL = p.note();
             if (p.units() > 0) {
                 int prog = sl.kitProgress.getOrDefault(kitId, 0) - p.units();
