@@ -415,6 +415,18 @@ public final class StatsManager {
         return RankedRules.demoteNeed(rankedCfg(), tier) / UNITS;
     }
 
+    private final Map<String, ArrayDeque<Long>> pairs = new HashMap<>();
+
+    /** rematches in the window, counting this one */
+    private int repeats(UUID a, UUID b, long now) {
+        long window = plugin.getConfig().getLong("ranked.repeat-window-minutes", 60) * 60_000L;
+        String key = a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a;
+        ArrayDeque<Long> q = pairs.computeIfAbsent(key, k -> new ArrayDeque<>());
+        while (!q.isEmpty() && now - q.peekFirst() > window) q.pollFirst();
+        q.addLast(now);
+        return q.size();
+    }
+
     /** apply ranked result */
     public TierChange[] recordRanked(UUID winner, UUID loser, boolean draw, String kitId, int winnerRounds, int loserRounds, int firstTo) {
         touch(winner);
@@ -459,7 +471,13 @@ public final class StatsManager {
         } else {
             var g = RankedRules.winGain(cfg, tw, tl, sw.rankedStreak, flawless);
             noteW = g.note();
-            int prog = sw.kitProgress.getOrDefault(kitId, 0) + g.units();
+            int units = g.units();
+            int limit = plugin.getConfig().getInt("ranked.repeat-limit", 3);
+            if (limit > 0 && repeats(winner, loser, now) > limit && units > 1) {
+                units = Math.max(1, units / 2);
+                noteW = noteW.isEmpty() ? "same opponent again, half progress" : noteW + ", same opponent again";
+            }
+            int prog = sw.kitProgress.getOrDefault(kitId, 0) + units;
             int tier = tw;
             while (tier < top && prog >= RankedRules.promoteNeed(cfg, tier)) { // extra progress carries into the
                 if (tier == top - 1) {

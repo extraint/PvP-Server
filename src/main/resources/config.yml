@@ -57,6 +57,8 @@ ranked:
   demote-losses: 3  # losses to demote
   streak-bonus-from: 2  # streak bonus threshold
   tier-scaling: true  # elite tiers cost more
+  repeat-limit: 3  # same-opponent wins before half progress, 0 = off
+  repeat-window-minutes: 60  # window for that limit
   elite-from: ht3  # first elite tier
   elite-window-max: 2  # elite match tier gap
   decay-grace-days: 14  # idle days before decay, 0 = off

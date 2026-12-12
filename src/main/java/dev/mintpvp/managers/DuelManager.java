@@ -1464,8 +1464,8 @@ public final class DuelManager {
         int ft = duel.teamOf(first);
         int wr = draw ? 0 : duel.score[ft], lr = draw ? 0 : duel.score[1 - ft];
         var c = plugin.stats().recordRanked(first.getUniqueId(), second.getUniqueId(), draw, duel.kit.id, wr, lr, duel.firstTo);
-        tierMessage(first, duel.kit.display, c[0]);
-        tierMessage(second, duel.kit.display, c[1]);
+        tierMessage(first, duel.kit.display, c[0], draw ? 0 : 1);
+        tierMessage(second, duel.kit.display, c[1], draw ? 0 : -1);
         announceElite(first, duel.kit.display, c[0]);
         announceElite(second, duel.kit.display, c[1]);
     }
@@ -1480,23 +1480,38 @@ public final class DuelManager {
                 .append(t.text(" in " + kitName + "!", t.accent()))));
     }
 
-    private void tierMessage(Player p, String kitName, StatsManager.TierChange c) {
+    private void tierMessage(Player p, String kitName, StatsManager.TierChange c, int result) {
         Theme t = plugin.theme();
-        String now = dev.mintpvp.util.Tier.name(c.newTier());
-        Component msg;
-        if (c.placement()) {
-            msg = t.text(kitName + " placed: " + now, t.accent());
-        } else if (c.newTier() > c.oldTier()) {
-            msg = t.text(kitName + " promoted: " + dev.mintpvp.util.Tier.name(c.oldTier()) + " → " + now, t.primary());
-        } else if (c.newTier() < c.oldTier()) {
-            msg = t.text(kitName + " demoted: " + dev.mintpvp.util.Tier.name(c.oldTier()) + " → " + now, t.secondary());
-        } else {
-            int need = c.progress() >= 0 ? plugin.stats().promoteWinsFor(c.newTier()) : plugin.stats().demoteLossesFor(c.newTier());
-            msg = t.text(kitName + " " + now + " · " + (c.progress() >= 0 ? "promotion " : "demotion ") + StatsManager.progressText(c.progress(), need), t.accent());
+        var oldT = c.oldTier() < 0 ? null : dev.mintpvp.util.Tier.at(c.oldTier());
+        var newT = dev.mintpvp.util.Tier.at(c.newTier());
+        boolean up = c.newTier() > c.oldTier(), down = c.newTier() < c.oldTier() && !c.placement();
+        String verdict = result > 0 ? "victory" : result < 0 ? "defeat" : "draw";
+        p.sendMessage(Component.empty());
+        p.sendMessage(t.text(" ranked · " + kitName + " · ", t.muted()).append(t.text(verdict, result < 0 ? t.secondary() : t.primary())));
+        Component tier = Component.text(" " + dev.mintpvp.util.Tier.name(c.newTier()), newT.color);
+        if (c.placement()) tier = tier.append(t.text("  placed", t.accent()));
+        else if (up) tier = Component.text(" " + dev.mintpvp.util.Tier.name(c.oldTier()), oldT.color).append(t.text(" → ", t.muted())).append(Component.text(dev.mintpvp.util.Tier.name(c.newTier()), newT.color)).append(t.text("  ▲ promoted", t.primary()));
+        else if (down) tier = Component.text(" " + dev.mintpvp.util.Tier.name(c.oldTier()), oldT.color).append(t.text(" → ", t.muted())).append(Component.text(dev.mintpvp.util.Tier.name(c.newTier()), newT.color)).append(t.text("  ▼ demoted", t.secondary()));
+        p.sendMessage(tier);
+        boolean top = c.newTier() >= dev.mintpvp.util.Tier.values().length - 1;
+        if (!c.placement() && !top && result != 0 && !up && !down) {
+            boolean gain = c.progress() >= 0;
+            int need = gain ? plugin.stats().promoteWinsFor(c.newTier()) : plugin.stats().demoteLossesFor(c.newTier());
+            int cells = Math.max(1, need * 2), fill = Math.min(cells, Math.abs(c.progress()));
+            p.sendMessage(t.text(" " + "▰".repeat(fill), gain ? t.primary() : t.secondary())
+                    .append(t.text("▱".repeat(cells - fill), t.muted()))
+                    .append(t.text("  " + StatsManager.progressText(c.progress(), need) + (gain ? " to promote" : " to demote"), t.accent())));
         }
-        if (!c.note().isEmpty()) msg = msg.append(t.text(" · " + c.note(), t.secondary()));
-        msg = msg.append(t.text(" · tier " + dev.mintpvp.util.Tier.overallLabel(c.score()) + (c.scoreDelta() != 0 ? " (" + (c.scoreDelta() > 0 ? "+" : "") + c.scoreDelta() + ")" : ""), t.muted()));
-        p.sendMessage(t.info(msg));
+        Component pts = t.text(" tier " + dev.mintpvp.util.Tier.overallLabel(c.score()), t.accent());
+        if (c.scoreDelta() != 0) pts = pts.append(t.text("  " + (c.scoreDelta() > 0 ? "+" : "") + c.scoreDelta() + " points", c.scoreDelta() > 0 ? t.primary() : t.secondary()));
+        p.sendMessage(pts);
+        if (!c.note().isEmpty()) p.sendMessage(t.text(" " + c.note(), t.muted()));
+        p.sendMessage(Component.empty());
+        if (up || down || c.placement()) {
+            p.showTitle(Title.title(Component.text(dev.mintpvp.util.Tier.name(c.newTier()), newT.color),
+                    t.text(c.placement() ? "placed in " + kitName : (up ? "promoted" : "demoted") + " in " + kitName, up || c.placement() ? t.primary() : t.secondary())));
+            p.playSound(p.getLocation(), up || c.placement() ? org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE : org.bukkit.Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+        }
     }
 
     private void restore(Player p, Saved s) {
