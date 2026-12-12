@@ -456,9 +456,22 @@ public final class StatsManager {
 
         String noteW = "", noteL = "";
         boolean crownTaken = false;
+        int twr = tw, tlr = tl;
+        int cap = tierByName(plugin.getConfig().getString("ranked.placement-max", "lt3"), 4);
         if (placeW) {
-            sw.kitTier.put(kitId, 0);
+            twr = placeTier(tl, winnerRounds, loserRounds, true, cap);
+            sw.kitTier.put(kitId, twr);
             sw.kitProgress.put(kitId, 0);
+            noteW = placeNote(tl, winnerRounds, loserRounds);
+        }
+        if (placeL) {
+            tlr = placeTier(tw, loserRounds, winnerRounds, false, cap);
+            sl.kitTier.put(kitId, tlr);
+            sl.kitProgress.put(kitId, 0);
+            noteL = placeNote(tw, loserRounds, winnerRounds);
+        }
+        if (placeW) {
+            // placed above
         } else if (tw == top - 1 && tl == top) {
             // beating the HT1 holder takes
             sw.kitTier.put(kitId, top);
@@ -469,7 +482,7 @@ public final class StatsManager {
             noteL = "you lost the HT1 crown";
             crownTaken = true;
         } else {
-            var g = RankedRules.winGain(cfg, tw, tl, sw.rankedStreak, flawless, close);
+            var g = RankedRules.winGain(cfg, tw, tlr, sw.rankedStreak, flawless, close);
             noteW = g.note();
             int units = g.units();
             int limit = plugin.getConfig().getInt("ranked.repeat-limit", 3);
@@ -496,10 +509,9 @@ public final class StatsManager {
             sw.kitProgress.put(kitId, prog);
         }
         if (placeL) {
-            sl.kitTier.put(kitId, 0);
-            sl.kitProgress.put(kitId, 0);
+            // placed above
         } else if (!crownTaken) {
-            var p = RankedRules.lossPenalty(cfg, tw, tl, close, flawless);
+            var p = RankedRules.lossPenalty(cfg, twr, tl, close, flawless);
             noteL = p.note();
             if (p.units() > 0) {
                 int prog = sl.kitProgress.getOrDefault(kitId, 0) - p.units();
@@ -515,6 +527,19 @@ public final class StatsManager {
         return new TierChange[] {
                 new TierChange(kitId, tw, sw.tierIndex(kitId), sw.kitProgress.getOrDefault(kitId, 0), sw.score() - scoreW, sw.score(), placeW, noteW),
                 new TierChange(kitId, tl, sl.tierIndex(kitId), sl.kitProgress.getOrDefault(kitId, 0), sl.score() - scoreL, sl.score(), placeL, noteL)};
+    }
+
+    /** tier a placement match assigns: opponent tier shifted by the score */
+    private static int placeTier(int oppTier, int mine, int theirs, boolean won, int cap) {
+        int ref = Math.max(0, oppTier);
+        int total = Math.max(1, mine + theirs);
+        int shift = (int) Math.round((mine / (double) total - 0.5) * 4) - (won ? 0 : 1);
+        return Math.max(0, Math.min(cap, ref + shift));
+    }
+
+    private static String placeNote(int oppTier, int mine, int theirs) {
+        String opp = oppTier < 0 ? "an unranked player" : dev.mintpvp.util.Tier.name(oppTier);
+        return "placement vs " + opp + " " + mine + "-" + theirs;
     }
 
     /** who holds HT1 in a */

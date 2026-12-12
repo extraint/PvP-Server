@@ -57,6 +57,7 @@ ranked:
   demote-losses: 3  # losses to demote
   streak-bonus-from: 2  # streak bonus threshold
   tier-scaling: true  # elite tiers cost more
+  placement-max: lt3  # highest tier a placement match gives
   repeat-limit: 3  # same-opponent wins before half progress, 0 = off
   repeat-window-minutes: 60  # window for that limit
   elite-from: ht3  # first elite tier
