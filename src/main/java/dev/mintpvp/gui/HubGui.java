@@ -49,6 +49,17 @@ public final class HubGui extends Gui {
                         t.text("click to choose", t.secondary()))
                 .build(), e -> Guis.challenge(plugin, p, () -> new HubGui(plugin, p).open(p)));
 
+        set(25, Items.of(Material.ARMOR_STAND)
+                .name(t.text("✦ bot practice", t.primary()))
+                .lore(t.text("your own 150x150 plot with", t.accent()),
+                        t.text("player-model bots to train on", t.accent()),
+                        Component.empty(),
+                        t.text("click to start", t.secondary()))
+                .glow().build(), e -> {
+            p.closeInventory();
+            plugin.practice().open(p);
+        });
+
         set(28, Items.of(Material.ENDER_CHEST)
                 .name(t.text("✦ edit kits", t.primary()))
                 .lore(t.text("kit layouts and your own", t.accent()),

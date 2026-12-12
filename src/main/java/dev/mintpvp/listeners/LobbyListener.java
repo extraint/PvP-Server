@@ -131,6 +131,7 @@ public final class LobbyListener implements Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {
+        if (plugin.practice().in(e.getPlayer())) return;
         if (plugin.getConfig().getBoolean("spawn.teleport-on-respawn", true)) {
             e.setRespawnLocation(plugin.spawn().get());
         }

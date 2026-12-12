@@ -36,6 +36,10 @@ public final class SpawnCommands implements CommandExecutor {
             p.sendMessage(t.info("spawn set to your location (this is now the world spawn too)."));
             return true;
         }
+        if (plugin.practice().in(p)) {
+            plugin.practice().leave(p, true);
+            return true;
+        }
         if (plugin.duels().inDuel(p.getUniqueId())) { p.sendMessage(t.error("you can't do that during a duel.")); return true; }
         if (plugin.duels().isSpectating(p.getUniqueId())) { p.sendMessage(t.error("leave spectating first (/spectate leave).")); return true; }
         if (plugin.combat().isTagged(p.getUniqueId())) { p.sendMessage(t.error("you can't teleport while in combat.")); return true; }

@@ -138,3 +138,7 @@ test:
 
 custom-kits:
   max: 5  # custom kits per player
+
+practice:
+  enabled: true
+  combo-window-ms: 1500  # time between hits that keeps a combo alive

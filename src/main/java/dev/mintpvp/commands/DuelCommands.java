@@ -130,7 +130,9 @@ public final class DuelCommands implements CommandExecutor, TabCompleter {
     private void leave(Player p) {
         Theme t = plugin.theme();
         var duels = plugin.duels();
-        if (duels.isSpectating(p.getUniqueId())) {
+        if (plugin.practice().in(p)) {
+            plugin.practice().leave(p, true);
+        } else if (duels.isSpectating(p.getUniqueId())) {
             duels.stopSpectating(p);
             p.sendMessage(t.info("stopped spectating."));
         } else if (duels.inDuel(p.getUniqueId())) {
@@ -140,7 +142,7 @@ public final class DuelCommands implements CommandExecutor, TabCompleter {
         } else if (plugin.queue().leave(p.getUniqueId())) {
             p.sendMessage(t.info("you left the queue."));
         } else {
-            p.sendMessage(t.error("you're not in a duel, queue or spectating."));
+            p.sendMessage(t.error("you're not in a duel, queue, practice or spectating."));
         }
     }
 

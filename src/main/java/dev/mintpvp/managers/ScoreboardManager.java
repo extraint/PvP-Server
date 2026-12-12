@@ -196,7 +196,8 @@ public final class ScoreboardManager {
             }
         }
 
-        List<Component> lines = match != null ? duelLines(p, match, t) : new ArrayList<>(List.of(
+        List<Component> practiceLines = match == null ? plugin.practice().sidebar(p) : null;
+        List<Component> lines = practiceLines != null ? new ArrayList<>(practiceLines) : match != null ? duelLines(p, match, t) : new ArrayList<>(List.of(
                 Component.text(" "),
                 t.line("tier", dev.mintpvp.util.Tier.overallLabel(s.score())),
                 t.line("kills", String.valueOf(s.kills)),

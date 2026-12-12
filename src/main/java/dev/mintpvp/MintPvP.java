@@ -36,6 +36,7 @@ public final class MintPvP extends JavaPlugin {
     private dev.mintpvp.managers.TabHook tab;
     private dev.mintpvp.managers.AboveTags aboveTags;
     private dev.mintpvp.gui.ChatPrompt chatPrompt;
+    private dev.mintpvp.practice.PracticeManager practice;
     private ArenaManager arenas;
     private ArenaGenerator generator;
     private DuelManager duels;
@@ -70,6 +71,8 @@ public final class MintPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new DuelListener(this), this);
         getServer().getPluginManager().registerEvents(new LobbyListener(this), this);
         getServer().getPluginManager().registerEvents(new ArenaBuildListener(this), this);
+        practice = new dev.mintpvp.practice.PracticeManager(this);
+        getServer().getPluginManager().registerEvents(new dev.mintpvp.practice.PracticeListener(this), this);
 
         MintCommands commands = new MintCommands(this);
         for (String name : new String[] {"mintpvp", "stats", "leaderboard", "tiers", "region", "eu", "na"}) {
@@ -118,6 +121,13 @@ public final class MintPvP extends JavaPlugin {
                 cmd.setTabCompleter(partyCommands);
             }
         }
+        dev.mintpvp.commands.PracticeCommands practiceCommands = new dev.mintpvp.commands.PracticeCommands(this);
+        var practiceCmd = getCommand("practice");
+        if (practiceCmd != null) {
+            practiceCmd.setExecutor(practiceCommands);
+            practiceCmd.setTabCompleter(practiceCommands);
+        }
+        practice.start();
         boards.start();
         tab = new dev.mintpvp.managers.TabHook(this);
         chatPrompt = new dev.mintpvp.gui.ChatPrompt(this);
@@ -134,6 +144,7 @@ public final class MintPvP extends JavaPlugin {
     @Override
     public void onDisable() {
         if (generator != null) generator.stop();
+        if (practice != null) practice.stop();
         if (guis != null) guis.shutdown();
         if (tab != null) tab.stop();
         if (aboveTags != null) aboveTags.stop();
@@ -161,6 +172,7 @@ public final class MintPvP extends JavaPlugin {
     public dev.mintpvp.managers.TabHook tab() { return tab; }
     public dev.mintpvp.managers.AboveTags aboveTags() { return aboveTags; }
     public dev.mintpvp.gui.ChatPrompt chatPrompt() { return chatPrompt; }
+    public dev.mintpvp.practice.PracticeManager practice() { return practice; }
     public ArenaManager arenas() { return arenas; }
     public ArenaGenerator generator() { return generator; }
     public DuelManager duels() { return duels; }

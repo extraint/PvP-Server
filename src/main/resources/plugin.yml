@@ -56,6 +56,10 @@ commands:
   duel:
     description: Challenge a player to a duel.
     usage: /<command> [player] [kit] [arena] | accept [player] | deny [player] | forfeit
+  practice:
+    description: Practice against bots on your own plot.
+    aliases: [prac, bots, bot]
+    usage: /<command> [leave|reset|bot|armor|mode|shield|quick|kit|stats|help]
   leave:
     description: Leave your duel, queue or spectating.
     usage: /<command>

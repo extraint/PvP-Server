@@ -58,6 +58,10 @@ public final class Items {
         return this;
     }
 
+    public Items glow(boolean on) {
+        return on ? glow() : this;
+    }
+
     public Items glow() {
         meta.setEnchantmentGlintOverride(true);
         return this;

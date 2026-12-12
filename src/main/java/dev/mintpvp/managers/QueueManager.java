@@ -87,6 +87,7 @@ public final class QueueManager {
             if (left > 0) { p.sendMessage(t.error("you can take another " + kit.display + " tier test in " + left + " min.")); return false; }
         }
         if (plugin.duels().inDuel(id)) { p.sendMessage(t.error("you're already in a duel.")); return false; }
+        if (plugin.practice().in(p)) { p.sendMessage(t.error("leave bot practice first (/leave).")); return false; }
         if (plugin.duels().inVeto(id)) { p.sendMessage(t.error("you're choosing a map.")); return false; }
         if (plugin.duels().isSpectating(id)) { p.sendMessage(t.error("stop spectating first (/spectate leave).")); return false; }
         if (plugin.combat().isTagged(id)) { p.sendMessage(t.error("you can't queue while in combat.")); return false; }
@@ -155,7 +156,7 @@ public final class QueueManager {
     }
 
     private boolean eligible(Player p) {
-        return p != null && p.isOnline() && !plugin.duels().inDuel(p.getUniqueId())
+        return p != null && p.isOnline() && !plugin.duels().inDuel(p.getUniqueId()) && !plugin.practice().in(p)
                 && !plugin.duels().isSpectating(p.getUniqueId())
                 && !plugin.combat().isTagged(p.getUniqueId());
     }

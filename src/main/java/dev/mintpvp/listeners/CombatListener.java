@@ -49,6 +49,7 @@ public final class CombatListener implements Listener {
     @EventHandler
     public void onDeath(PlayerDeathEvent e) {
         Player victim = e.getEntity();
+        if (plugin.practice().in(victim)) return;
         Player killer = victim.getKiller();
         Theme t = plugin.theme();
 
@@ -96,6 +97,7 @@ public final class CombatListener implements Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {
+        if (plugin.practice().in(e.getPlayer())) return;
         if (!plugin.getConfig().getBoolean("kit.give-on-respawn", true)) return;
         Player p = e.getPlayer();
         Bukkit.getScheduler().runTask(plugin, () -> plugin.kits().give(p));

@@ -323,6 +323,7 @@ public final class DuelManager {
         UUID id = p.getUniqueId();
         if (inDuel(id)) return "in a match";
         if (isSpectating(id)) return "spectating";
+        if (plugin.practice().in(id)) return "practicing against bots";
         if (plugin.combat().isTagged(id)) return "in combat";
         if (plugin.queue().isQueued(id)) return "in a queue";
         if (inVeto(id)) return "choosing a map";
@@ -376,6 +377,8 @@ public final class DuelManager {
         }
         if (from.equals(to)) { from.sendMessage(t.error("you can't duel yourself.")); return; }
         if (inDuel(from.getUniqueId())) { from.sendMessage(t.error("you're already in a duel.")); return; }
+        if (plugin.practice().in(from)) { from.sendMessage(t.error("leave bot practice first (/leave).")); return; }
+        if (plugin.practice().in(to)) { from.sendMessage(t.error("that player is practicing against bots.")); return; }
         if (isSpectating(from.getUniqueId())) { from.sendMessage(t.error("stop spectating first (/spectate leave).")); return; }
         if (isSpectating(to.getUniqueId())) { from.sendMessage(t.error("that player is spectating a duel.")); return; }
         if (inDuel(to.getUniqueId())) { from.sendMessage(t.error("that player is already in a duel.")); return; }
@@ -552,6 +555,7 @@ public final class DuelManager {
         }
 
         if (inDuel(from.getUniqueId()) || inDuel(target.getUniqueId()) || inVeto(from.getUniqueId()) || inVeto(target.getUniqueId())
+                || plugin.practice().in(from) || plugin.practice().in(target)
                 || isSpectating(from.getUniqueId()) || isSpectating(target.getUniqueId())
                 || plugin.combat().isTagged(from.getUniqueId()) || plugin.combat().isTagged(target.getUniqueId())) {
             target.sendMessage(t.error("the duel can't start right now."));
@@ -1065,6 +1069,7 @@ public final class DuelManager {
         UUID id = sp.getUniqueId();
         if (!plugin.getConfig().getBoolean("duel.allow-spectators", true)) { sp.sendMessage(t.error("spectating is disabled.")); return; }
         if (inDuel(id)) { sp.sendMessage(t.error("you're in a duel.")); return; }
+        if (plugin.practice().in(sp)) { sp.sendMessage(t.error("leave bot practice first (/leave).")); return; }
         if (isSpectating(id)) { sp.sendMessage(t.error("you're already spectating (/spectate leave).")); return; }
         if (plugin.combat().isTagged(id)) { sp.sendMessage(t.error("you can't spectate while in combat.")); return; }
         if (plugin.parties().blocks(sp, "spectate")) return;

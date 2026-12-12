@@ -64,7 +64,7 @@ public final class LobbyManager {
 
     /** in lobby? */
     public boolean inLobby(Player p) {
-        return !plugin.duels().inDuel(p.getUniqueId()) && !plugin.duels().isSpectating(p.getUniqueId());
+        return !plugin.duels().inDuel(p.getUniqueId()) && !plugin.duels().isSpectating(p.getUniqueId()) && !plugin.practice().in(p);
     }
 
     /** give lobby items */
@@ -77,6 +77,8 @@ public final class LobbyManager {
         inv.setItem(1, queueItem(p, QueueManager.Type.RANKED));
         inv.setItem(2, Items.of(Material.BOW).name(t.text("✦ challenge a player", t.primary()))
                 .lore(t.text("right-click: ranked or friendly", t.accent())).tag("challenge").build());
+        inv.setItem(3, Items.of(Material.ARMOR_STAND).name(t.text("✦ bot practice", t.primary()))
+                .lore(t.text("right-click to train on a bot", t.accent())).glow().tag("practice").build());
         inv.setItem(4, Items.of(Material.NETHER_STAR).name(t.text("✦ menu", t.primary()))
                 .lore(t.text("right-click for everything", t.accent())).glow().tag("menu").build());
         inv.setItem(5, Items.of(Material.FIREWORK_ROCKET).name(t.text("✦ party", t.primary()))
@@ -187,6 +189,7 @@ public final class LobbyManager {
             case "spectate" -> Guis.spectateList(plugin, p, null);
             case "stats" -> p.performCommand("stats");
             case "party" -> new dev.mintpvp.gui.PartyGui(plugin, p).open(p);
+            case "practice" -> plugin.practice().open(p);
             default -> { }
         }
     }
