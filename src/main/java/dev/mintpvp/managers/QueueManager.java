@@ -90,7 +90,6 @@ public final class QueueManager {
         if (plugin.practice().in(p)) { p.sendMessage(t.error("leave bot practice first (/leave).")); return false; }
         if (plugin.duels().inVeto(id)) { p.sendMessage(t.error("you're choosing a map.")); return false; }
         if (plugin.duels().isSpectating(id)) { p.sendMessage(t.error("stop spectating first (/spectate leave).")); return false; }
-        if (plugin.combat().isTagged(id)) { p.sendMessage(t.error("you can't queue while in combat.")); return false; }
         if (plugin.parties().blocks(p, "join a queue")) return false;
         if (queued.containsKey(id)) { p.sendMessage(t.error("you're already queued. use /queue leave first.")); return false; }
         if (plugin.arenas().all().stream().noneMatch(a -> a.ready()) && !plugin.generator().building()) {
@@ -138,7 +137,6 @@ public final class QueueManager {
         if (plugin.duels().inDuel(id)) { joiner.sendMessage(t.error("you're already in a duel.")); return; }
         if (plugin.duels().inVeto(id)) { joiner.sendMessage(t.error("you're choosing a map.")); return; }
         if (plugin.duels().isSpectating(id)) { joiner.sendMessage(t.error("stop spectating first (/leave).")); return; }
-        if (plugin.combat().isTagged(id)) { joiner.sendMessage(t.error("you can't join while in combat.")); return; }
         if (plugin.parties().blocks(joiner, "join a hosted kit")) return;
         if (!eligible(host)) { joiner.sendMessage(t.error("the host can't play right now.")); return; }
         queued.remove(id);
@@ -157,8 +155,7 @@ public final class QueueManager {
 
     private boolean eligible(Player p) {
         return p != null && p.isOnline() && !plugin.duels().inDuel(p.getUniqueId()) && !plugin.practice().in(p)
-                && !plugin.duels().isSpectating(p.getUniqueId())
-                && !plugin.combat().isTagged(p.getUniqueId());
+                && !plugin.duels().isSpectating(p.getUniqueId());
     }
 
     private void matchAll() {

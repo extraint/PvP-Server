@@ -28,25 +28,6 @@ public final class CombatListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent e) {
-        if (!(e.getEntity() instanceof Player victim)) return;
-        Player attacker = null;
-        if (e.getDamager() instanceof Player p) attacker = p;
-        else if (e.getDamager() instanceof Projectile proj && proj.getShooter() instanceof Player p) attacker = p;
-        if (attacker == null || attacker.equals(victim)) return;
-        if (plugin.practice().isBot(victim)) return;
-        if (plugin.duels().inDuel(victim.getUniqueId()) || plugin.duels().inDuel(attacker.getUniqueId())) return;
-
-        Theme t = plugin.theme();
-        if (plugin.combat().tag(victim.getUniqueId())) {
-            victim.sendMessage(t.info("you are now in combat. don't log out!"));
-        }
-        if (plugin.combat().tag(attacker.getUniqueId())) {
-            attacker.sendMessage(t.info("you are now in combat. don't log out!"));
-        }
-    }
-
     @EventHandler
     public void onDeath(PlayerDeathEvent e) {
         Player victim = e.getEntity();
@@ -61,8 +42,6 @@ public final class CombatListener implements Listener {
             e.setDroppedExp(0);
         }
 
-        plugin.combat().clear(victim.getUniqueId());
-
         if (killer != null && !killer.equals(victim)) {
             int streak = plugin.stats().recordKill(killer.getUniqueId(), victim.getUniqueId());
             e.deathMessage(t.info(
@@ -76,7 +55,6 @@ public final class CombatListener implements Listener {
                 double max = killer.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
                 killer.setHealth(Math.min(max, killer.getHealth() + heal));
             }
-            plugin.combat().clear(killer.getUniqueId());
 
             int every = plugin.getConfig().getInt("gameplay.streak-announce-every", 5);
             if (every > 0 && streak % every == 0) {
@@ -102,35 +80,5 @@ public final class CombatListener implements Listener {
         if (!plugin.getConfig().getBoolean("kit.give-on-respawn", true)) return;
         Player p = e.getPlayer();
         Bukkit.getScheduler().runTask(plugin, () -> plugin.kits().give(p));
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent e) {
-        Player p = e.getPlayer();
-        UUID id = p.getUniqueId();
-        if (plugin.combat().isTagged(id) && plugin.getConfig().getBoolean("combat.kill-on-logout", true)) {
-            plugin.combat().clear(id);
-            plugin.stats().recordDeath(id);
-            Theme t = plugin.theme();
-            Bukkit.broadcast(t.info(t.raw(p.getName(), t.secondary())
-                    .append(t.text(" logged out in combat", t.muted()))));
-            p.setHealth(0);
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onCommand(PlayerCommandPreprocessEvent e) {
-        Player p = e.getPlayer();
-        if (!plugin.getConfig().getBoolean("combat.block-commands", true)) return;
-        if (p.hasPermission("mintpvp.bypass.combat")) return;
-        if (!plugin.combat().isTagged(p.getUniqueId())) return;
-
-        String label = e.getMessage().substring(1).split(" ")[0].toLowerCase(Locale.ROOT);
-        List<String> allowed = plugin.getConfig().getStringList("combat.allowed-commands");
-        if (allowed.stream().anyMatch(a -> a.equalsIgnoreCase(label))) return;
-
-        e.setCancelled(true);
-        p.sendMessage(plugin.theme().error("you can't use commands in combat ("
-                + plugin.combat().secondsLeft(p.getUniqueId()) + "s left)"));
     }
 }

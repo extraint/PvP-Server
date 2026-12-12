@@ -64,7 +64,7 @@ public final class ScoreboardManager {
         Theme t = plugin.theme();
         UUID id = p.getUniqueId();
         var q = plugin.queue().entryOf(id);
-        if (q != null && !plugin.combat().isTagged(id)) {
+        if (q != null) {
             long sec = (System.currentTimeMillis() - q.since()) / 1000;
             Component bar = t.text((q.type() == dev.mintpvp.managers.QueueManager.Type.HOST ? "hosting · " : "queued · ") + (q.type() == dev.mintpvp.managers.QueueManager.Type.RANKED ? "ranked · " : q.type() == dev.mintpvp.managers.QueueManager.Type.TEST ? "tier test · " : "")
                     + q.kit().display + " · ", t.secondary())
@@ -73,10 +73,6 @@ public final class ScoreboardManager {
                 bar = bar.append(t.text(" · ±" + plugin.queue().window(q) + " tiers", t.muted()));
             }
             p.sendActionBar(bar);
-        }
-        if (plugin.combat().isTagged(id)) {
-            p.sendActionBar(t.text("in combat ", t.secondary())
-                    .append(Component.text(plugin.combat().secondsLeft(id) + "s", t.accent())));
         }
     }
 

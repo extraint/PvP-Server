@@ -11,12 +11,6 @@ server-name: "Mint PvP"
 
 difficulty: hard  # every world, always
 
-combat:
-  tag-seconds: 15
-  block-commands: true
-  allowed-commands: ["msg", "r", "stats", "leaderboard"]
-  kill-on-logout: true
-
 kit:
   default: classic  # kit used on join
   # kits replace inventory

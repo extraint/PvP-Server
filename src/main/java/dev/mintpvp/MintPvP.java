@@ -15,9 +15,7 @@ import dev.mintpvp.listeners.ArenaBuildListener;
 import dev.mintpvp.listeners.DuelListener;
 import dev.mintpvp.managers.ArenaManager;
 import dev.mintpvp.managers.DuelManager;
-import dev.mintpvp.listeners.CombatListener;
 import dev.mintpvp.listeners.PlayerListener;
-import dev.mintpvp.managers.CombatManager;
 import dev.mintpvp.managers.KitManager;
 import dev.mintpvp.managers.PartyManager;
 import dev.mintpvp.managers.QueueManager;
@@ -29,7 +27,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class MintPvP extends JavaPlugin {
 
     private final Theme theme = new Theme();
-    private final CombatManager combat = new CombatManager();
     private StatsManager stats;
     private KitManager kits;
     private ScoreboardManager boards;
@@ -66,7 +63,6 @@ public final class MintPvP extends JavaPlugin {
         lobby = new LobbyManager(this);
         guis = new GuiManager(this);
 
-        getServer().getPluginManager().registerEvents(new CombatListener(this), this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(new DuelListener(this), this);
         getServer().getPluginManager().registerEvents(new LobbyListener(this), this);
@@ -165,11 +161,9 @@ public final class MintPvP extends JavaPlugin {
     /** reload config */
     public void applyConfig() {
         theme.load(getConfig());
-        combat.setDurationSeconds(getConfig().getInt("combat.tag-seconds", 15));
     }
 
     public Theme theme() { return theme; }
-    public CombatManager combat() { return combat; }
     public StatsManager stats() { return stats; }
     public KitManager kits() { return kits; }
     public ScoreboardManager boards() { return boards; }

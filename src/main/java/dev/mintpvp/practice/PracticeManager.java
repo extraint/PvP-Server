@@ -131,7 +131,6 @@ public final class PracticeManager {
         if (!enabled()) { p.sendMessage(t.error("bot practice is turned off.")); return false; }
         if (plugin.duels().inDuel(p.getUniqueId()) || plugin.duels().inVeto(p.getUniqueId())) { p.sendMessage(t.error("finish your duel first.")); return false; }
         if (plugin.duels().isSpectating(p.getUniqueId())) { p.sendMessage(t.error("stop spectating first (/leave).")); return false; }
-        if (plugin.combat().isTagged(p.getUniqueId())) { p.sendMessage(t.error("you can't start practice while in combat.")); return false; }
         World w = world();
         if (w == null) { p.sendMessage(t.error("the practice world isn't available right now.")); return false; }
         int slot = -1;

@@ -93,6 +93,3 @@ permissions:
   mintpvp.duel:
     description: Send and accept duels.
     default: true
-  mintpvp.bypass.combat:
-    description: Ignore combat tag command blocking.
-    default: op
