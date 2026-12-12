@@ -114,27 +114,40 @@ public final class PracticeListener implements Listener {
         mgr().onHit(s, bot, blocked ? 0 : e.getFinalDamage(), e.isCritical(), blocked, broke);
         if (blocked || bot.cfg.move == BotConfig.Move.STAND) return;
         org.bukkit.Location from = damager.getLocation();
-        double power = 0.4;
+        double extra = 0;
         if (damager instanceof Player p) {
-            if (p.isSprinting() && p.getAttackCooldown() > 0.9f) power += 0.5;
-            power += 0.5 * p.getInventory().getItemInMainHand().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.KNOCKBACK);
+            if (p.isSprinting() && p.getAttackCooldown() > 0.9f) extra += 0.5;
+            extra += 0.5 * p.getInventory().getItemInMainHand().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.KNOCKBACK);
         }
-        double fp = power;
-        Bukkit.getScheduler().runTask(plugin, () -> kick(bot, from, fp));
+        double bonus = extra;
+        Bukkit.getScheduler().runTask(plugin, () -> kick(bot, from, bonus));
     }
 
-    /** fake players skip vanilla knockback */
-    private void kick(PracticeBot bot, org.bukkit.Location from, double power) {
+    /** vanilla knockback: halve old motion, add push */
+    private void kick(PracticeBot bot, org.bukkit.Location from, double bonus) {
         org.bukkit.entity.LivingEntity le = bot.entity();
         if (le == null || le.isDead()) return;
-        org.bukkit.util.Vector d = le.getLocation().toVector().subtract(from.toVector()).setY(0);
-        if (d.lengthSquared() < 1.0E-4) d = from.getDirection().setY(0);
-        if (d.lengthSquared() < 1.0E-4) return;
+        org.bukkit.util.Vector away = le.getLocation().toVector().subtract(from.toVector()).setY(0);
+        if (away.lengthSquared() < 1.0E-4) away = from.getDirection().setY(0);
+        if (away.lengthSquared() < 1.0E-4) return;
+        away.normalize();
         org.bukkit.attribute.AttributeInstance ri = le.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE);
-        double res = ri == null ? 0 : Math.min(1, ri.getValue());
-        d.normalize().multiply(power * (1 - res));
-        d.setY(0.36);
-        le.setVelocity(d);
+        double keep = 1 - (ri == null ? 0 : Math.min(1, ri.getValue()));
+        boolean ground = le.isOnGround();
+        org.bukkit.util.Vector v = le.getVelocity();
+        push(v, away, 0.4 * keep, ground);
+        if (bonus > 0) {
+            org.bukkit.util.Vector fwd = from.getDirection().setY(0);
+            if (fwd.lengthSquared() > 1.0E-4) push(v, fwd.normalize(), bonus * keep, ground);
+        }
+        le.setVelocity(v);
+    }
+
+    private static void push(org.bukkit.util.Vector v, org.bukkit.util.Vector dir, double strength, boolean ground) {
+        if (strength <= 0) return;
+        v.setX(v.getX() / 2 + dir.getX() * strength);
+        v.setZ(v.getZ() / 2 + dir.getZ() * strength);
+        if (ground) v.setY(Math.min(0.4, v.getY() / 2 + strength));
     }
 
     /** bots never pick things up */
