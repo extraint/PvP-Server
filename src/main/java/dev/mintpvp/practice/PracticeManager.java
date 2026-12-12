@@ -142,7 +142,14 @@ public final class PracticeManager {
         sessions.put(p.getUniqueId(), s);
         bySlot.put(slot, s);
         p.sendMessage(t.info("loading your practice plot..."));
-        p.teleportAsync(s.spawn()).thenAccept(ok -> Bukkit.getScheduler().runTask(plugin, () -> setup(s, ok)));
+        if (plugin.aboveTags() != null) plugin.aboveTags().forget(p.getUniqueId());
+        for (Entity rider : new ArrayList<>(p.getPassengers())) p.removePassenger(rider);
+        p.teleportAsync(s.spawn()).thenAccept(ok -> Bukkit.getScheduler().runTask(plugin, () -> setup(s, ok)))
+                .exceptionally(ex -> {
+                    plugin.getLogger().warning("Practice teleport failed: " + ex);
+                    Bukkit.getScheduler().runTask(plugin, () -> setup(s, false));
+                    return null;
+                });
         return true;
     }
 
@@ -150,7 +157,12 @@ public final class PracticeManager {
         Player p = s.player;
         if (sessions.get(p.getUniqueId()) != s) return;
         if (!ok || !p.isOnline()) {
-            leave(p, false);
+            if (p.isOnline()) {
+                plugin.getLogger().warning("Practice teleport was refused for " + p.getName() + " (another plugin cancelled it?).");
+                p.sendMessage(plugin.theme().error("couldn't move you to the practice plot - try again, or tell an admin."));
+            }
+            leave(p, false, true);
+            if (p.isOnline()) plugin.lobby().give(p);
             return;
         }
         Theme t = plugin.theme();
