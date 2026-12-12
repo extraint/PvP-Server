@@ -318,10 +318,13 @@ public final class PracticeBot {
         Location l = entity.getLocation();
         Vector step = dir.clone().multiply(speed * 4);
         if (!session.inPlot(l.getBlockX() + (int) Math.signum(step.getX()) * 2, l.getBlockZ() + (int) Math.signum(step.getZ()) * 2)) return;
+        if (entity.hasActiveItem()) speed = Math.min(speed, 0.1);
         Vector v = entity.getVelocity();
-        v.setX(dir.getX() * speed);
-        v.setZ(dir.getZ() * speed);
-        if (entity.isOnGround()) {
+        boolean ground = entity.isOnGround();
+        double ease = ground ? 0.5 : 0.08;
+        v.setX(v.getX() + (dir.getX() * speed - v.getX()) * ease);
+        v.setZ(v.getZ() + (dir.getZ() * speed - v.getZ()) * ease);
+        if (ground) {
             Block ahead = l.clone().add(dir.clone().multiply(0.8)).getBlock();
             if (!ahead.isPassable() && ahead.getRelative(0, 1, 0).isPassable() && ahead.getRelative(0, 2, 0).isPassable()) v.setY(0.42);
         }
@@ -395,7 +398,7 @@ public final class PracticeBot {
             }
             return;
         }
-        if (tick - lastHitTick < 8) return;
+        if (tick - lastHitTick < 10 || !entity.isOnGround() && tick - lastHitTick < 40) return;
 
         Location pl = p.getLocation();
         double dx = pl.getX() - me.getX(), dz = pl.getZ() - me.getZ();
@@ -423,7 +426,7 @@ public final class PracticeBot {
                 Vector dir = tangent.multiply(0.2).add(toPlayer.clone().multiply(radial));
                 double len = dir.length();
                 if (len > 1e-4) walk(dir.multiply(1 / len), Math.min(0.22, len));
-                if (entity.isOnGround() && rnd.nextInt(45) == 0) entity.setVelocity(entity.getVelocity().setY(0.42));
+                if (entity.isOnGround() && !entity.hasActiveItem() && rnd.nextInt(45) == 0) entity.setVelocity(entity.getVelocity().setY(0.42));
             }
             default -> { }
         }

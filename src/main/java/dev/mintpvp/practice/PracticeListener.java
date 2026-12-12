@@ -114,21 +114,27 @@ public final class PracticeListener implements Listener {
         mgr().onHit(s, bot, blocked ? 0 : e.getFinalDamage(), e.isCritical(), blocked, broke);
         if (blocked || bot.cfg.move == BotConfig.Move.STAND) return;
         org.bukkit.Location from = damager.getLocation();
-        Bukkit.getScheduler().runTask(plugin, () -> kick(bot, from, damager instanceof Player p && p.isSprinting()));
+        double power = 0.4;
+        if (damager instanceof Player p) {
+            if (p.isSprinting() && p.getAttackCooldown() > 0.9f) power += 0.5;
+            power += 0.5 * p.getInventory().getItemInMainHand().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.KNOCKBACK);
+        }
+        double fp = power;
+        Bukkit.getScheduler().runTask(plugin, () -> kick(bot, from, fp));
     }
 
     /** fake players skip vanilla knockback */
-    private void kick(PracticeBot bot, org.bukkit.Location from, boolean sprint) {
+    private void kick(PracticeBot bot, org.bukkit.Location from, double power) {
         org.bukkit.entity.LivingEntity le = bot.entity();
         if (le == null || le.isDead()) return;
         org.bukkit.util.Vector d = le.getLocation().toVector().subtract(from.toVector()).setY(0);
+        if (d.lengthSquared() < 1.0E-4) d = from.getDirection().setY(0);
         if (d.lengthSquared() < 1.0E-4) return;
-        double power = sprint ? 0.9 : 0.4;
-        double res = le.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE) == null ? 0
-                : le.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE).getValue();
+        org.bukkit.attribute.AttributeInstance ri = le.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE);
+        double res = ri == null ? 0 : Math.min(1, ri.getValue());
         d.normalize().multiply(power * (1 - res));
         d.setY(0.36);
-        le.setVelocity(le.getVelocity().multiply(0.5).add(d));
+        le.setVelocity(d);
     }
 
     /** bots never pick things up */
