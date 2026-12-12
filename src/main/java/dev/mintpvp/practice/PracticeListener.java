@@ -112,7 +112,7 @@ public final class PracticeListener implements Listener {
         boolean blocked = e.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0;
         boolean broke = blocked && damager instanceof Player p && PracticeBot.isAxe(p.getInventory().getItemInMainHand());
         mgr().onHit(s, bot, blocked ? 0 : e.getFinalDamage(), e.isCritical(), blocked, broke);
-        if (blocked) return;
+        if (blocked || bot.cfg.move == BotConfig.Move.STAND) return;
         org.bukkit.Location from = damager.getLocation();
         Bukkit.getScheduler().runTask(plugin, () -> kick(bot, from, damager instanceof Player p && p.isSprinting()));
     }

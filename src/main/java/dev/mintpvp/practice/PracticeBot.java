@@ -377,6 +377,17 @@ public final class PracticeBot {
             return;
         }
         if (session.prefs.botSwing && me.distanceSquared(p.getLocation()) < 16 && tick % 14 == number) entity.swingMainHand();
+        if (cfg.move == BotConfig.Move.STAND) {
+            Vector v = entity.getVelocity();
+            if (v.getX() != 0 || v.getZ() != 0) entity.setVelocity(new Vector(0, v.getY(), 0));
+            if (me.getX() != anchor.getX() || me.getZ() != anchor.getZ()) {
+                Location back = me.clone();
+                back.setX(anchor.getX());
+                back.setZ(anchor.getZ());
+                entity.teleport(back);
+            }
+            return;
+        }
         if (tick - lastHitTick < 8) return;
 
         Location pl = p.getLocation();
