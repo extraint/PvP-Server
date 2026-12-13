@@ -14,7 +14,9 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -26,6 +28,9 @@ public final class ScoreboardManager {
     private final java.util.Map<UUID, Scoreboard> boards = new java.util.HashMap<>();
     private final java.util.Map<UUID, Integer> lineCount = new java.util.HashMap<>();
 
+    private final Map<UUID, List<Component>> sent = new HashMap<>();
+    private final Map<UUID, Component> titles = new HashMap<>();
+
     public ScoreboardManager(MintPvP plugin) {
         this.plugin = plugin;
     }
@@ -33,6 +38,8 @@ public final class ScoreboardManager {
     public void start() {
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             boards.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
+            sent.keySet().removeIf(id -> !boards.containsKey(id));
+            titles.keySet().removeIf(id -> !boards.containsKey(id));
             lineCount.keySet().removeIf(id -> !boards.containsKey(id));
             for (Player p : Bukkit.getOnlinePlayers()) {
                 try {
@@ -52,12 +59,16 @@ public final class ScoreboardManager {
         }
         boards.clear();
         lineCount.clear();
+        sent.clear();
+        titles.clear();
     }
 
     /** a player left */
     public void forget(UUID id) {
         boards.remove(id);
         lineCount.remove(id);
+        sent.remove(id);
+        titles.remove(id);
     }
 
     private void actionBar(Player p) {
@@ -178,7 +189,11 @@ public final class ScoreboardManager {
             return nb;
         });
         Objective obj = board.getObjective("mint");
-        obj.displayName(t.text(t.serverName(), t.primary()).decorate(net.kyori.adventure.text.format.TextDecoration.BOLD));
+        Component title = t.text(t.serverName(), t.primary()).decorate(net.kyori.adventure.text.format.TextDecoration.BOLD);
+        if (!title.equals(titles.get(p.getUniqueId()))) {
+            titles.put(p.getUniqueId(), title);
+            obj.displayName(title);
+        }
 
         var match = plugin.duels().duelOf(p.getUniqueId());
         if (match == null) match = plugin.duels().spectatedDuel(p.getUniqueId());
@@ -206,12 +221,16 @@ public final class ScoreboardManager {
                         .append(Component.text(String.valueOf(Bukkit.getOnlinePlayers().size()), t.accent()))
         ));
         int score = lines.size();
-        for (int i = 0; i < lines.size(); i++) {
-            String entry = "§" + Integer.toHexString(i);
-            var line = obj.getScore(entry);
+        List<Component> shown = sent.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>());
+        boolean resized = shown.size() != lines.size();
+        for (int i = 0; i < lines.size(); i++, score--) {
+            if (!resized && lines.get(i).equals(shown.get(i))) continue;
+            var line = obj.getScore("§" + Integer.toHexString(i));
             line.customName(lines.get(i));
-            line.setScore(score--);
+            line.setScore(score);
         }
+        shown.clear();
+        shown.addAll(lines);
         int prev = lineCount.getOrDefault(p.getUniqueId(), 0);
         for (int i = lines.size(); i < prev; i++) board.resetScores("§" + Integer.toHexString(i));
         lineCount.put(p.getUniqueId(), lines.size());
