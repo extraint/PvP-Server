@@ -372,22 +372,36 @@ public final class ArenaGenerator {
         CompletableFuture.allOf(loads.toArray(new CompletableFuture[0])).whenComplete((v, err) ->
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!plugin.isEnabled()) { done.run(); return; }
-                    List<org.bukkit.ChunkSnapshot> snaps = new ArrayList<>();
-                    for (int x = fx0; x <= fx1; x++) {
-                        for (int z = fz0; z <= fz1; z++) {
-                            if (world.isChunkLoaded(x, z)) snaps.add(world.getChunkAt(x, z).getChunkSnapshot());
-                        }
-                    }
-                    Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                        List<Fix> fixes = new ArrayList<>();
-                        try {
-                            for (org.bukkit.ChunkSnapshot snap : snaps) diff(snap, fixes);
-                        } catch (RuntimeException e) {
-                            plugin.getLogger().log(java.util.logging.Level.WARNING, "Arena reset scan failed for " + a.name, e);
-                        }
-                        Bukkit.getScheduler().runTask(plugin, () -> applyFixes(a, fixes, 0, done));
-                    });
+                    List<long[]> todo = new ArrayList<>();
+                    for (int x = fx0; x <= fx1; x++) for (int z = fz0; z <= fz1; z++) todo.add(new long[] {x, z});
+                    snapshot(a, todo, 0, new ArrayList<>(), done);
                 }));
+    }
+
+    /** a few chunk snapshots per tick */
+    private void snapshot(Arena a, List<long[]> todo, int from, List<org.bukkit.ChunkSnapshot> snaps, Runnable done) {
+        if (!plugin.isEnabled()) { done.run(); return; }
+        long start = System.nanoTime();
+        int i = from;
+        while (i < todo.size() && (i == from || System.nanoTime() - start < 4_000_000L)) {
+            int x = (int) todo.get(i)[0], z = (int) todo.get(i)[1];
+            if (world.isChunkLoaded(x, z)) snaps.add(world.getChunkAt(x, z).getChunkSnapshot());
+            i++;
+        }
+        if (i < todo.size()) {
+            int next = i;
+            Bukkit.getScheduler().runTask(plugin, () -> snapshot(a, todo, next, snaps, done));
+            return;
+        }
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            List<Fix> fixes = new ArrayList<>();
+            try {
+                for (org.bukkit.ChunkSnapshot snap : snaps) diff(snap, fixes);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "Arena reset scan failed for " + a.name, e);
+            }
+            Bukkit.getScheduler().runTask(plugin, () -> applyFixes(a, fixes, 0, done));
+        });
     }
 
     /** sync reset for shutdown */
@@ -427,16 +441,18 @@ public final class ArenaGenerator {
             done.run();
             return;
         }
-        int to = Math.min(fixes.size(), from + 15000);
-        for (int i = from; i < to; i++) {
-            Fix f = fixes.get(i);
+        long start = System.nanoTime();
+        int to = from;
+        while (to < fixes.size() && (to - from < 200 || System.nanoTime() - start < 6_000_000L)) {
+            Fix f = fixes.get(to++);
             world.getBlockAt(f.x(), f.y(), f.z()).setBlockData(f.data(), false);
         }
         if (to >= fixes.size()) {
             if (!fixes.isEmpty()) plugin.getLogger().info("Reset arena " + a.name + " (" + fixes.size() + " blocks put back).");
             done.run();
         } else {
-            Bukkit.getScheduler().runTask(plugin, () -> applyFixes(a, fixes, to, done));
+            int next = to;
+            Bukkit.getScheduler().runTask(plugin, () -> applyFixes(a, fixes, next, done));
         }
     }
 }
